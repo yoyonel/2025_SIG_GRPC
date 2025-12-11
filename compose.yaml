@@ -1,0 +1,78 @@
+services:
+  db:
+    # https://hub.docker.com/r/postgis/postgis#alpine-based
+    # This image is based on the official postgres image and provides debian and alpine variants for PostGIS 3.6
+    # (which is compatible with PostgreSQL versions 13, 14, 15, 16 and 17).
+    # postgis/postgis:17-3.6-alpine: OS=alpine:3.22 PostgreSQL=17 PostGIS=3.6
+    # In alpine 3.22 version, the package versions are:
+    # * geos=3.13.1
+    # * gdal=3.10.2
+    # * proj=9.6.0
+    # * sfcgal=2.0.0
+    image: postgis/postgis:17-3.6-alpine
+    container_name: postgis_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT}:${POSTGRES_PORT}"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U gis -d gisdb -h localhost" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  gdal_importer:
+    image: osgeo/gdal:alpine-small-3.6.3
+    container_name: gdal_importer
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./data:/data:ro
+    # [ogr2ogr](https://gdal.org/en/stable/programs/ogr2ogr.html)
+    # Description:
+    # - nln: Assign an alternate name to the new layer
+    # - nlt:  Define the geometry type for the created layer.
+    #         PROMOTE_TO_MULTI can be used to automatically promote layers that mix polygon or multipolygons to multipolygons, and layers that mix linestrings or multilinestrings to multilinestrings.
+    #         Can be useful when converting shapefiles to PostGIS and other target drivers that implement strict checks for geometry types.
+    # -lco: Layer creation option (format specific)
+    # -overwrite: Delete the output layer and recreate it empty
+    # --config PG_USE_COPY YES: For PostgreSQL, the PG_USE_COPY config option can be set to YES for a significant insertion performance boost.
+    command: >
+      sh -c 'ogr2ogr \
+        -f "PostgreSQL" \
+        "PG:host=db port=${POSTGRES_PORT} dbname=${POSTGRES_DB} user=${POSTGRES_USER} password=${POSTGRES_PASSWORD}" \
+        "/data/communes.geojson" \
+        -nln communes \
+        -nlt PROMOTE_TO_MULTI \
+        -lco GEOMETRY_NAME=geom \
+        -lco FID=gid \
+        -overwrite \
+        --config PG_USE_COPY YES \
+      '
+    restart: "no"
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+
+volumes:
+  pg_data:
+  geoserver_data:
+  pgadmin_data:

@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+message SearchRequest {
+  float lat = 1;
+  float lng = 2;
+  int32 srid = 3;
+}
+
+message SearchResponses {
+  repeated SearchResponse responses = 1;
+}
+
+message SearchResponse {
+  string response = 1;
+}
+
+service Search {
+  rpc search_commune(SearchRequest) returns (SearchResponses) {}
+}

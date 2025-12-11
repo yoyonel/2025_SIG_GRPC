@@ -1,0 +1,80 @@
+[project]
+name = "tutorial_2025_sig_grpc"
+dynamic = ["version"]
+description = "Tutorial 2025 SIG with gRPC"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "asyncpg>=0.30.0",
+    "grpcio>=1.75.0",
+    "grpcio-tools>=1.75.0",
+    "pydantic>=2.11.9",
+    "pydantic-settings>=2.11.0",
+    "shapely>=2.1.2",
+    "typer>=0.19.2",
+]
+
+[project.scripts]
+tutorial_sig_grpc = "tutorial_2025_sig_grpc.main:main"
+server = "tutorial_2025_sig_grpc.server.cli:serve"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/tutorial_2025_sig_grpc/__init__.py"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff.lint]
+extend-select = [
+  "I",  # Add isort rules
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+    "pytest-asyncio>=1.2.0",
+    "pytest-cov>=7.0.0",
+    "pytest-docker>=3.2.3",
+]
+
+[tool.uv.workspace]
+members = [
+    "2025_SIG_GRPC",
+]
+
+[tool.pytest]
+testpaths = "tests"
+log_cli = false
+log_cli_level = "INFO"
+junit_family = "xunit2"
+junit_logging = "log"
+filterwarnings = ["default"]
+
+[tool.pytest.ini_options]
+addopts = "-vv --cov=./src --cov-report term-missing --cov-report html --cov-fail-under=80 --junit-xml=junit-report.xml --durations=5 --durations-min=0.1"
+asyncio_mode = "auto"
+
+[tool.mypy]
+python_version = "3.12"
+no_implicit_optional = true
+ignore_missing_imports = true
+mypy_path = "$MYPY_CONFIG_FILE_DIR/stubs"
+files = ["src/**/*.py", "tests/**/*.py"]
+
+[tool.coverage.run]
+concurrency = ["multiprocessing", "thread"]
+branch = true
+omit = [
+    "src/tutorial_2025_sig_grpc/api/stub/*",
+]
+
+
+[tool.ruff]
+line-length = 120
